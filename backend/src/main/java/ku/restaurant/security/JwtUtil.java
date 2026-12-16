@@ -69,6 +69,10 @@ public class JwtUtil {
        Jwts.parser()
                .verifyWith(key).build()
                .parseSignedClaims(token);
+
+       // Signed and unexpired, but logged out (or issued before a restart)
+       if (!tokenStore.containsKey(token))
+           throw new JwtException("Token has been revoked");
        return true;
    }
 }

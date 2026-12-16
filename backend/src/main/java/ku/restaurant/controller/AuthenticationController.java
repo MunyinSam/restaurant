@@ -136,10 +136,9 @@ public class AuthenticationController {
            return ResponseEntity.status(401).body("No auth token");
        }
 
+       // throws JwtException (-> 401 via GlobalExceptionHandler) if invalid or revoked
+       jwtUtils.validateJwtToken(token);
        String username = jwtUtils.getUsernameFromToken(token);
-       if (username == null) {
-           return ResponseEntity.status(401).body("Invalid token");
-       }
 
        User user = userService.getUserByUsername(username);
        return ResponseEntity.ok(new UserInfoResponse(user.getUsername(), user.getRole()));
