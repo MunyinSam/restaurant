@@ -100,7 +100,13 @@ public class AuthenticationController {
        ).setAudience(Collections.singletonList(googleClientId))
         .build();
 
-       GoogleIdToken idToken = verifier.verify(request.getCredential());
+       GoogleIdToken idToken;
+       try {
+           idToken = verifier.verify(request.getCredential());
+       } catch (IllegalArgumentException e) {
+           // not even a JWT (e.g. "abc"); treat it like a failed verification
+           idToken = null;
+       }
 
        if (idToken == null) {
            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid token");
