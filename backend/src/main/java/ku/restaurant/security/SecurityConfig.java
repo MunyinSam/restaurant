@@ -81,6 +81,9 @@ public class SecurityConfig {
                 // Our public endpoints
                 .requestMatchers("/api/auth/**").permitAll()
 
+                // Spring forwards 403s to /error; without this the 403 turns into a 401
+                .requestMatchers("/error").permitAll()
+
                 // Lab 3: role-based endpoints
                 .requestMatchers(HttpMethod.GET, "/api/restaurants/**")
                     .hasAnyAuthority("ROLE_USER", "ROLE_ADMIN")

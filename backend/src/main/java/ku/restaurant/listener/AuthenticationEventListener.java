@@ -65,6 +65,7 @@ public class AuthenticationEventListener {
         if (auth == null) return List.of();
         return auth.getAuthorities().stream()
                 .map(GrantedAuthority::getAuthority)
+                .filter(a -> a.startsWith("ROLE_"))   // skip e.g. FACTOR_PASSWORD
                 .toList();
     }
 }
