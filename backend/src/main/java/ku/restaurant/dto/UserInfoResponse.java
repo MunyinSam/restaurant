@@ -1,15 +1,13 @@
 package ku.restaurant.dto;
 
+// Lab 8 homework: the frontend uses `role` to show admin-only menus
 public class UserInfoResponse {
    private String username;
+   private String role;
 
-   // TODO(assignment-2): LEARNING.md Task 4 — add a `role` field (+ getter/setter) and
-   //   take it in the constructor, so the frontend can show admin-only menus.
-   //   The frontend already reads `user.role` (Restaurant.jsx), so the "Add Restaurant"
-   //   link appears for ROLE_ADMIN as soon as this is done.
-
-   public UserInfoResponse(String username) {
+   public UserInfoResponse(String username, String role) {
       this.username = username;
+      this.role = role;
    }
 
    public String getUsername() {
@@ -18,5 +16,13 @@ public class UserInfoResponse {
 
    public void setUsername(String username) {
       this.username = username;
+   }
+
+   public String getRole() {
+      return role;
+   }
+
+   public void setRole(String role) {
+      this.role = role;
    }
 }

@@ -141,9 +141,8 @@ public class AuthenticationController {
            return ResponseEntity.status(401).body("Invalid token");
        }
 
-       // TODO(assignment-2): LEARNING.md Task 4 — also return the user's role.
-       //   Look the user up by username and pass the role into UserInfoResponse.
-       return ResponseEntity.ok(new UserInfoResponse(username));
+       User user = userService.getUserByUsername(username);
+       return ResponseEntity.ok(new UserInfoResponse(user.getUsername(), user.getRole()));
    }
 
 
