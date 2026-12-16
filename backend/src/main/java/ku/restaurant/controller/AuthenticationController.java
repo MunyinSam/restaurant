@@ -16,6 +16,8 @@ import ku.restaurant.entity.User;
 import ku.restaurant.security.JwtUtil;
 import ku.restaurant.security.SecurityConfig;
 import ku.restaurant.service.UserService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
@@ -32,6 +34,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.Instant;
 import java.util.Collections;
 import java.util.Map;
 
@@ -39,6 +42,8 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/auth")
 public class AuthenticationController {
+
+   Logger logger = LoggerFactory.getLogger(AuthenticationController.class);
 
    private UserService userService;
    private AuthenticationManager authenticationManager;
@@ -117,6 +122,11 @@ public class AuthenticationController {
 
        User user = userService.findOrCreateGoogleUser(email, name);
        String token = jwtUtils.generateToken(user.getUsername());
+
+       // Google sign-in skips AuthenticationManager, so no AuthenticationSuccessEvent
+       // fires; log the roles here instead (Assignment 2)
+       logger.info("{} has successfully logged in with Google at {} with roles [{}]",
+               user.getUsername(), Instant.now(), user.getRole());
 
        return ResponseEntity.ok()
                .header(HttpHeaders.SET_COOKIE, authCookie(token).toString())
