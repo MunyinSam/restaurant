@@ -83,12 +83,6 @@ public class AuthenticationController {
 
    @PostMapping("/signup")
    public ResponseEntity<String> registerUser(@Valid @RequestBody SignupRequest request) {
-       // TODO(assignment-2): LEARNING.md Task 3 (optional) — once UserService.createUser
-       //   throws EntityExistsException, delete this if-check.
-       if (userService.userExists(request.getUsername()))
-           return new ResponseEntity<>("Error: Username is already taken!",
-                                       HttpStatus.BAD_REQUEST);
-
        userService.createUser(request);
        return ResponseEntity.ok("User registered successfully!");
    }

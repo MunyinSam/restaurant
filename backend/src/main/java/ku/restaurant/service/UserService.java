@@ -1,6 +1,7 @@
 package ku.restaurant.service;
 
 
+import jakarta.persistence.EntityExistsException;
 import ku.restaurant.dto.SignupRequest;
 import ku.restaurant.entity.User;
 import ku.restaurant.repository.UserRepository;
@@ -32,9 +33,9 @@ public class UserService {
 
 
    public void createUser(SignupRequest request) {
-       // TODO(assignment-2): LEARNING.md Task 3 (optional) — throw EntityExistsException
-       //   here when the username is taken, so the controller no longer needs its own
-       //   if-check. GlobalExceptionHandler already maps EntityExistsException -> 400.
+       // Assignment 2: GlobalExceptionHandler maps EntityExistsException -> 400
+       if (userExists(request.getUsername()))
+           throw new EntityExistsException("Username is already taken");
 
        User dao = new User();
        dao.setUsername(request.getUsername());
