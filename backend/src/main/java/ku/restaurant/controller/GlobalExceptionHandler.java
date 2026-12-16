@@ -6,6 +6,7 @@ import jakarta.persistence.EntityNotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import ku.restaurant.security.SecurityConfig;
+import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
@@ -53,6 +54,15 @@ public class GlobalExceptionHandler {
     public ResponseEntity<String> handleBadCredentialsExceptions(
             BadCredentialsException ex) {
         return new ResponseEntity<>(ex.getMessage(), HttpStatus.UNAUTHORIZED);
+    }
+
+    // e.g. GET /api/restaurants?sortBy=foo
+    @ExceptionHandler(PropertyReferenceException.class)
+    public ResponseEntity<String> handlePropertyReferenceExceptions(
+            PropertyReferenceException ex) {
+        logger.warn("Invalid sort field: {}", ex.getPropertyName());
+        return new ResponseEntity<>("Invalid sort field: " + ex.getPropertyName(),
+                HttpStatus.BAD_REQUEST);
     }
 
     // Assignment 2: JWT errors that JwtUtil now throws, forwarded here by the auth
