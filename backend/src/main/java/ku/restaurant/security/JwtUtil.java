@@ -61,28 +61,15 @@ public class JwtUtil {
                .parseSignedClaims(token)
                .getPayload().getSubject();
    }
-   // Validate JWT token
-   // TODO(assignment-2): LEARNING.md Task 1 — stop catching here. Let the JWT exceptions
-   //   propagate and handle them in GlobalExceptionHandler instead of System.out.println.
-   //   (Optional Task 5: also reject tokens that are no longer in tokenStore.)
+   // Validate JWT token.
+   // Assignment 2: no try/catch here any more. Expired, malformed, badly signed or
+   // unsupported tokens throw a JwtException subclass, which the auth filter forwards
+   // to GlobalExceptionHandler (-> 401).
    public boolean validateJwtToken(String token) {
-       try {
-           Jwts.parser()
-                   .verifyWith(key).build()
-                   .parseSignedClaims(token);
-           return true;
-       } catch (SecurityException e) {
-           System.out.println("Invalid JWT signature: " + e.getMessage());
-       } catch (MalformedJwtException e) {
-           System.out.println("Invalid JWT token: " + e.getMessage());
-       } catch (ExpiredJwtException e) {
-           System.out.println("JWT token is expired: " + e.getMessage());
-       } catch (UnsupportedJwtException e) {
-           System.out.println("JWT token is unsupported: " + e.getMessage());
-       } catch (IllegalArgumentException e) {
-           System.out.println("JWT claims string is empty: " + e.getMessage());
-       }
-       return false;
+       Jwts.parser()
+               .verifyWith(key).build()
+               .parseSignedClaims(token);
+       return true;
    }
 }
 

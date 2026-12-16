@@ -6,13 +6,16 @@ import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.servlet.HandlerExceptionResolver;
 
 import java.io.IOException;
 
@@ -26,10 +29,19 @@ public class JwtCookieAuthFilter extends OncePerRequestFilter {
     @Autowired
     private UserDetailsService userDetailsService;
 
-    // TODO(assignment-2): LEARNING.md Task 1 — exceptions thrown inside a servlet filter
-    //   never reach @ControllerAdvice. Inject Spring's HandlerExceptionResolver here
-    //   (it's a bean; check its qualifier name in the hints) so the catch below can hand
-    //   the exception to GlobalExceptionHandler.
+    // Assignment 2: exceptions thrown in a servlet filter never reach @ControllerAdvice
+    // on their own. Spring MVC's resolver is the bridge to GlobalExceptionHandler.
+    @Autowired
+    @Qualifier("handlerExceptionResolver")
+    private HandlerExceptionResolver resolver;
+
+    // Login, signup, Google login, /me and logout must keep working with a stale
+    // cookie (for example after a server restart), so this filter skips them.
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        String path = request.getRequestURI();
+        return path.startsWith("/api/auth/") || path.startsWith("/h2-console");
+    }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
@@ -37,8 +49,8 @@ public class JwtCookieAuthFilter extends OncePerRequestFilter {
                                     FilterChain filterChain)
             throws ServletException, IOException {
         try {
-            Cookie[] cookies = request.getCookies();
             String token = null;
+            Cookie[] cookies = request.getCookies();
 
             if (cookies != null) {
                 for (Cookie cookie : cookies) {
@@ -49,7 +61,7 @@ public class JwtCookieAuthFilter extends OncePerRequestFilter {
                 }
             }
 
-            if (token != null && jwtUtil.validateJwtToken(token)) {
+            if (StringUtils.hasText(token) && jwtUtil.validateJwtToken(token)) {
                 String username = jwtUtil.getUsernameFromToken(token);
 
                 UserDetails userDetails = userDetailsService.loadUserByUsername(username);
@@ -63,13 +75,15 @@ public class JwtCookieAuthFilter extends OncePerRequestFilter {
                 auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                 SecurityContextHolder.getContext().setAuthentication(auth);
             }
-
-            filterChain.doFilter(request, response);
         } catch (Exception e) {
-            // TODO(assignment-2): LEARNING.md Task 1 — replace this println with a call to
-            //   the HandlerExceptionResolver. Note: right now the request just ENDS here
-            //   (filterChain.doFilter is never reached) and the client gets an empty response.
-            System.out.println("Cannot set user authentication: " + e);
+            // GlobalExceptionHandler writes the error response; stop the chain here
+            if (resolver.resolveException(request, response, null, e) == null)
+                throw new ServletException(e);
+            return;
         }
+
+        // Outside the try: errors from controllers further down must not be
+        // swallowed by the catch above.
+        filterChain.doFilter(request, response);
     }
 }

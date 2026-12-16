@@ -7,13 +7,16 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import ku.restaurant.service.CustomUserDetailsService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.authentication.*;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.servlet.HandlerExceptionResolver;
 import java.io.IOException;
 
 
@@ -27,6 +30,19 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
    @Autowired
    private CustomUserDetailsService userDetailsService;
+
+
+   // Assignment 2: hands filter exceptions to GlobalExceptionHandler
+   @Autowired
+   @Qualifier("handlerExceptionResolver")
+   private HandlerExceptionResolver resolver;
+
+
+   @Override
+   protected boolean shouldNotFilter(HttpServletRequest request) {
+       String path = request.getRequestURI();
+       return path.startsWith("/api/auth/") || path.startsWith("/h2-console");
+   }
 
 
    @Override
@@ -50,7 +66,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
 
            // Get jwt token and validate
-           if (jwt != null && jwtUtils.validateJwtToken(jwt)) {
+           if (StringUtils.hasText(jwt) && jwtUtils.validateJwtToken(jwt)) {
 
 
                String username = jwtUtils.getUsernameFromToken(jwt);
@@ -66,12 +82,12 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                SecurityContextHolder.getContext()
                                     .setAuthentication(auth);
            }
-           filterChain.doFilter(request, response);
        } catch (Exception e) {
-           // TODO(assignment-2): LEARNING.md Task 1 — same change as in JwtCookieAuthFilter:
-           //   hand the exception to HandlerExceptionResolver instead of printing it.
-           System.out.println("Cannot set user authentication: " + e);
+           if (resolver.resolveException(request, response, null, e) == null)
+               throw new ServletException(e);
+           return;
        }
+
+       filterChain.doFilter(request, response);
    }
 }
-

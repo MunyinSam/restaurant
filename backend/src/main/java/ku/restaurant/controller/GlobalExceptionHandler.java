@@ -1,12 +1,17 @@
 package ku.restaurant.controller;
 
+import io.jsonwebtoken.JwtException;
 import jakarta.persistence.EntityExistsException;
 import jakarta.persistence.EntityNotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import ku.restaurant.security.SecurityConfig;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -50,7 +55,34 @@ public class GlobalExceptionHandler {
         return new ResponseEntity<>(ex.getMessage(), HttpStatus.UNAUTHORIZED);
     }
 
-    // TODO(assignment-2): LEARNING.md Task 1 — add a handler for the JWT exceptions that
-    //   JwtUtil will now throw instead of catching (expired / malformed / bad signature ...).
-    //   Log the detail with `logger`, return a GENERIC message + the right status to the client.
+    // Assignment 2: JWT errors that JwtUtil now throws, forwarded here by the auth
+    // filters. The detail goes to the log; the client gets a generic message, and
+    // the bad cookie is cleared so the browser stops sending it.
+    @ExceptionHandler(JwtException.class)
+    public ResponseEntity<String> handleJwtExceptions(JwtException ex) {
+        logger.warn("Rejected JWT [{}]: {}", ex.getClass().getSimpleName(), ex.getMessage());
+        return invalidToken();
+    }
+
+    // A valid token whose user no longer exists
+    @ExceptionHandler(UsernameNotFoundException.class)
+    public ResponseEntity<String> handleUsernameNotFoundExceptions(
+            UsernameNotFoundException ex) {
+        logger.warn("Rejected JWT [user not found]: {}", ex.getMessage());
+        return invalidToken();
+    }
+
+    private ResponseEntity<String> invalidToken() {
+        ResponseCookie cleared = ResponseCookie.from(SecurityConfig.AUTH_COOKIE_NAME, "")
+                .httpOnly(true)
+                .secure(true)
+                .path("/")
+                .maxAge(0)
+                .sameSite("Strict")
+                .build();
+
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .header(HttpHeaders.SET_COOKIE, cleared.toString())
+                .body("Invalid or expired token");
+    }
 }
